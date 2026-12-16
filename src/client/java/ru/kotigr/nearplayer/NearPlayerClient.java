@@ -1,7 +1,6 @@
 package ru.kotigr.nearplayer;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -143,7 +142,6 @@ public final class NearPlayerClient implements ClientModInitializer {
         Camera camera = mc.gameRenderer.getMainCamera();
         float partialTick = delta.getGameTimeDeltaPartialTick(false);
         Quaternionf viewRotation = camera.rotation().conjugate(new Quaternionf());
-        var projection = RenderSystem.getProjectionMatrix();
         int screenW = g.guiWidth();
         int screenH = g.guiHeight();
         int centerX = screenW / 2;
@@ -151,14 +149,16 @@ public final class NearPlayerClient implements ClientModInitializer {
 
         for (AbstractClientPlayer player : players) {
             var pos = player.getPosition(partialTick).add(0, player.getBbHeight() + 0.35, 0);
-            var relative = pos.subtract(camera.getPosition());
+            var relative = pos.subtract(camera.position());
             Vector4f clip = new Vector4f((float) relative.x, (float) relative.y,
                     (float) relative.z, 1.0f);
             viewRotation.transform(clip);
-            boolean inFront = clip.z < -0.01f;
-            projection.transform(clip);
-            float nx = clip.x / Math.max(0.0001f, Math.abs(clip.w));
-            float ny = clip.y / Math.max(0.0001f, Math.abs(clip.w));
+            float depth = -clip.z;
+            boolean inFront = depth > 0.05f;
+            float tanHalfFov = (float) Math.tan(Math.toRadians(70.0) * 0.5);
+            float aspect = (float) screenW / Math.max(1, screenH);
+            float nx = inFront ? clip.x / (depth * tanHalfFov * aspect) : 0.0f;
+            float ny = inFront ? clip.y / (depth * tanHalfFov) : 0.0f;
 
             if (inFront && clip.w > 0.0f && Math.abs(nx) < 0.94f && Math.abs(ny) < 0.92f) {
                 int sx = (int) ((nx * 0.5f + 0.5f) * screenW);
@@ -168,8 +168,8 @@ public final class NearPlayerClient implements ClientModInitializer {
                 float dx = inFront ? nx : -nx;
                 float dy = inFront ? -ny : ny;
                 if (!Float.isFinite(dx) || !Float.isFinite(dy) || (Math.abs(dx) + Math.abs(dy) < 0.001f)) {
-                    dx = player.getX() - mc.player.getX();
-                    dy = player.getZ() - mc.player.getZ();
+                    dx = (float) (player.getX() - mc.player.getX());
+                    dy = (float) (player.getZ() - mc.player.getZ());
                 }
                 float scale = Math.min((screenW * 0.43f) / Math.max(1f, Math.abs(dx)),
                         (screenH * 0.38f) / Math.max(1f, Math.abs(dy)));
