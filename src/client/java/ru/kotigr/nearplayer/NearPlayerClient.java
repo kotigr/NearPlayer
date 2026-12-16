@@ -22,6 +22,7 @@ public final class NearPlayerClient implements ClientModInitializer {
     private static final int GLASS_DARK = 0xD916192B;
     private static final int BORDER = 0xA87972FF;
     private static final int ACCENT = 0xFF8C7BFF;
+    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nearplayer", "general"));
     private static boolean expanded = true;
     private static boolean settingsOpen = false;
     private static KeyMapping toggleList;
@@ -31,10 +32,10 @@ public final class NearPlayerClient implements ClientModInitializer {
     public void onInitializeClient() {
         toggleList = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.nearplayer.toggle_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M,
-                "category.nearplayer"));
+                CATEGORY));
         toggleSettings = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.nearplayer.settings", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H,
-                "category.nearplayer"));
+                CATEGORY));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (toggleList.consumeClick()) expanded = !expanded;
             while (toggleSettings.consumeClick()) settingsOpen = !settingsOpen;
